@@ -1,0 +1,339 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transfer — Bottom Sheet</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#0B6E4A',
+        'hero-top': '#063F2A',
+        'hero-bottom': '#0B6E4A',
+        'deep-pine': '#082E20',
+        'mint-tint': '#E4F2EC',
+        'pearl': '#F2F6F4',
+        'emerald': '#148F64',
+        'coral-rose': '#F43F5E',
+        'warm-amber': '#F59E0B',
+        'income': '#148F64',
+        'income-text': '#0B6E4A',
+        'income-tint': '#E4F2EC',
+        'expense': '#F43F5E',
+        'expense-text': '#BC0B3B',
+        'expense-tint': '#FFF1F3',
+        'transfer': '#0B6E4A',
+        'transfer-text': '#082E20',
+        'transfer-tint': '#E4F2EC',
+        'reimburse': '#F59E0B',
+        'reimburse-text': '#855300',
+        'reimburse-tint': '#FFF7EB',
+        'reimburse-border': '#FDE6C4',
+        'wallet-cash': '#082E20',
+        'wallet-reserve': '#4A6B61',
+        'wallet-gopay': '#148F64',
+        'wallet-dana': '#0B6E4A',
+        'wallet-shopeepay': '#EE4D2D',
+        'wallet-ovo': '#063F2A',
+        'glass-surface': '#FFFFFF',
+        'light-primary': '#0B6E4A',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#F5F8F7',
+        'light-surface-card': '#FFFFFF',
+        'light-surface-muted': '#E4F2EC',
+        'light-on-surface': '#082E20',
+        'light-on-surface-variant': '#4A6B61',
+        'light-outline': '#6B8B80',
+        'light-outline-variant': '#DCECE5',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'icon-box': '14px',
+        'md': '16px',
+        'card': '20px',
+        'lg': '24px',
+        'sheet': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'card-pad': '16px',
+        'page-x': '20px',
+        'section-gap': '24px',
+        'nav-clearance': '104px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg-mobile': ['20px', { lineHeight: '26px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-sm': ['16px', { lineHeight: '22px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'tap-feedback': '100ms',
+        'state-transition': '150ms',
+      },
+      transitionDelay: {
+        'tap-feedback': '0ms',
+        'state-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap-feedback': 'ease-out',
+        'state-transition': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary selection:text-light-on-primary">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface relative flex flex-col justify-end overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Subtle Home screen context behind dimmed backdrop -->
+    <div aria-hidden="true" class="absolute inset-x-0 top-0 bg-gradient-to-b from-hero-top to-hero-bottom text-light-on-primary px-page-x pt-card-pad pb-11 flex flex-col gap-gutter-md pointer-events-none select-none opacity-80">
+      <header class="flex flex-col gap-gutter-xs pt-gutter-sm">
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-primary/85">Selamat pagi, Raka</p>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-primary/80">Total Saldo</span>
+        <p data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-primary tabular-nums">Rp1.360.000</p>
+      </header>
+    </div>
+
+    <!-- Dimmed modal scrim -->
+    <div aria-hidden="true" class="absolute inset-0 bg-light-on-surface/30 backdrop-blur-[2px]"></div>
+
+    <!-- Bottom Sheet Modal -->
+    <section role="dialog" aria-modal="true" aria-label="Catat Transfer" class="relative z-10 w-full rounded-t-sheet bg-light-surface shadow-[0_-12px_40px_-8px_rgba(13,59,46,0.18)] px-page-x pt-gutter-md pb-card-pad flex flex-col gap-gutter-md">
+      <!-- Drag Handle -->
+      <div class="flex justify-center">
+        <span class="w-10 h-1 rounded-full bg-light-outline-variant" aria-hidden="true"></span>
+      </div>
+
+      <!-- Top 4-Segment Pill Switcher (Keluar, Masuk, Transfer, Reimburse) -->
+      <div role="tablist" aria-label="Jenis transaksi" class="grid grid-cols-[1fr_1fr_1fr_1.15fr] gap-gutter-xs p-1 rounded-full bg-mint-tint">
+        <button type="button" role="tab" aria-selected="false" data-tab="keluar" class="rounded-full py-gutter-sm px-gutter-xs text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-transition ease-state-transition">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Keluar</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tab="masuk" class="rounded-full py-gutter-sm px-gutter-xs text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-transition ease-state-transition">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Masuk</span>
+        </button>
+        <button type="button" role="tab" aria-selected="true" data-tab="transfer" class="rounded-full py-gutter-sm px-gutter-xs bg-light-surface-card text-light-on-surface shadow-[0_2px_8px_-2px_rgba(13,59,46,0.10)] transition-all duration-state-transition ease-state-transition">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Transfer</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tab="reimburse" class="rounded-full py-gutter-sm px-gutter-xs text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-transition ease-state-transition">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Reimburse</span>
+        </button>
+      </div>
+
+      <!-- Pure White Rounded Selector Card: Dari & Ke with Circular Emerald Swap Button -->
+      <div class="rounded-card bg-light-surface-card p-gutter-md shadow-[0_8px_24px_rgba(13,59,46,0.05)] grid grid-cols-[1fr_auto_1fr] items-center gap-gutter-sm">
+        <button id="from-wallet-btn" type="button" class="flex items-center justify-between gap-gutter-xs rounded-DEFAULT bg-light-surface px-gutter-md py-gutter-sm text-left transition-colors duration-tap-feedback ease-tap-feedback hover:bg-mint-tint active:scale-[0.99]">
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Dari</span>
+            <div class="flex items-center gap-gutter-xs">
+              <span id="from-wallet-dot" class="w-2 h-2 rounded-full bg-wallet-cash shrink-0" aria-hidden="true"></span>
+              <span id="from-wallet-name" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Dompet</span>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant shrink-0" aria-hidden="true">expand_more</span>
+        </button>
+
+        <button id="swap-wallets-btn" type="button" aria-label="Tukar dompet asal dan tujuan" class="w-9 h-9 rounded-full bg-light-primary text-light-on-primary shadow-[0_4px_12px_rgba(14,124,91,0.28)] flex items-center justify-center shrink-0 transition-transform duration-tap-feedback ease-tap-feedback active:scale-90">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
+        </button>
+
+        <button id="to-wallet-btn" type="button" class="flex items-center justify-between gap-gutter-xs rounded-DEFAULT bg-light-surface px-gutter-md py-gutter-sm text-left transition-colors duration-tap-feedback ease-tap-feedback hover:bg-mint-tint active:scale-[0.99]">
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Ke</span>
+            <div class="flex items-center gap-gutter-xs">
+              <span id="to-wallet-dot" class="w-2 h-2 rounded-full bg-wallet-gopay shrink-0" aria-hidden="true"></span>
+              <span id="to-wallet-name" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">GoPay</span>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant shrink-0" aria-hidden="true">expand_more</span>
+        </button>
+      </div>
+
+      <!-- Large Rp Amount Display -->
+      <div class="flex flex-col items-center justify-center py-gutter-xs">
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Nominal Transfer</span>
+        <p id="amount-display" data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg text-light-on-surface tabular-nums tracking-tight">Rp50.000</p>
+      </div>
+
+      <!-- Dedicated Pure White Compact Row: Biaya Admin (masuk Pengeluaran) -->
+      <div class="rounded-card bg-light-surface-card p-gutter-md shadow-[0_8px_24px_rgba(13,59,46,0.05)] flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+            Biaya Admin (masuk Pengeluaran)
+          </span>
+          <span id="admin-fee-label" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface tabular-nums">
+            Rp1.000
+          </span>
+        </div>
+
+        <div class="grid grid-cols-4 gap-gutter-xs">
+          <button type="button" data-admin-chip="0" class="rounded-full py-1.5 px-gutter-sm bg-light-surface border border-light-outline-variant text-light-on-surface-variant transition-all duration-tap-feedback ease-tap-feedback active:scale-95">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">Rp0</span>
+          </button>
+          <button type="button" data-admin-chip="1000" aria-pressed="true" class="rounded-full py-1.5 px-gutter-sm bg-mint-tint border border-emerald-primary text-light-on-surface transition-all duration-tap-feedback ease-tap-feedback active:scale-95">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">Rp1.000</span>
+          </button>
+          <button type="button" data-admin-chip="2500" class="rounded-full py-1.5 px-gutter-sm bg-light-surface border border-light-outline-variant text-light-on-surface-variant transition-all duration-tap-feedback ease-tap-feedback active:scale-95">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">Rp2.500</span>
+          </button>
+          <button type="button" data-admin-chip="6500" class="rounded-full py-1.5 px-gutter-sm bg-light-surface border border-light-outline-variant text-light-on-surface-variant transition-all duration-tap-feedback ease-tap-feedback active:scale-95">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">Rp6.500</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Nominal Chips (2k, 5k, 10k, 20k, 50k) -->
+      <div class="grid grid-cols-5 gap-gutter-xs">
+        <button type="button" data-nominal="2000" class="rounded-full py-1.5 bg-light-surface-card text-light-on-surface shadow-[0_2px_8px_rgba(13,59,46,0.04)] hover:bg-mint-tint transition-transform duration-tap-feedback ease-tap-feedback active:scale-95">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">2k</span>
+        </button>
+        <button type="button" data-nominal="5000" class="rounded-full py-1.5 bg-light-surface-card text-light-on-surface shadow-[0_2px_8px_rgba(13,59,46,0.04)] hover:bg-mint-tint transition-transform duration-tap-feedback ease-tap-feedback active:scale-95">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">5k</span>
+        </button>
+        <button type="button" data-nominal="10000" class="rounded-full py-1.5 bg-light-surface-card text-light-on-surface shadow-[0_2px_8px_rgba(13,59,46,0.04)] hover:bg-mint-tint transition-transform duration-tap-feedback ease-tap-feedback active:scale-95">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">10k</span>
+        </button>
+        <button type="button" data-nominal="20000" class="rounded-full py-1.5 bg-light-surface-card text-light-on-surface shadow-[0_2px_8px_rgba(13,59,46,0.04)] hover:bg-mint-tint transition-transform duration-tap-feedback ease-tap-feedback active:scale-95">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">20k</span>
+        </button>
+        <button type="button" data-nominal="50000" class="rounded-full py-1.5 bg-mint-tint border border-emerald-primary text-light-on-surface transition-transform duration-tap-feedback ease-tap-feedback active:scale-95">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">50k</span>
+        </button>
+      </div>
+
+      <!-- Custom Clean Numpad (White Rounded Keys) -->
+      <div class="grid grid-cols-3 gap-gutter-xs" aria-label="Papan angka">
+        <button type="button" data-key="1" class="h-11 rounded-md bg-light-surface-card shadow-[0_2px_8px_rgba(13,59,46,0.04)] hover:bg-mint-tint text-light-on-surface transition-colors duration-tap-feedback active:scale-95"><span data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile tabular-nums">1</span></button>
+        <button type="button" data-key="2" class="h-11 rounded-md bg-light-surface-card shadow-[0_2px_8px_rgba(13,59,46,0.04)] hover:bg-mint-tint text-light-on-surface transition-colors duration-tap-feedback active:scale-95"><span data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile tabular-nums">2</span></button>
+        <button type="button" data-key="3" class="h-11 rounded-md bg-light-surface-card shadow-[0_2px_8px_rgba(13,59,46,0.04)] hover:bg-mint-tint text-light-on-surface transition-colors duration-tap-feedback active:scale-95"><span data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile tabular-nums">3</span></button>
+        <button type="button" data-key="4" class="h-11 rounded-md bg-light-surface-card shadow-[0_2px_8px_rgba(13,59,46,0.04)] hover:bg-mint-tint text-light-on-surface transition-colors duration-tap-feedback active:scale-95"><span data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile tabular-nums">4</span></button>
+        <button type="button" data-key="5" class="h-11 rounded-md bg-light-surface-card shadow-[0_2px_8px_rgba(13,59,46,0.04)] hover:bg-mint-tint text-light-on-surface transition-colors duration-tap-feedback active:scale-95"><span data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile tabular-nums">5</span></button>
+        <button type="button" data-key="6" class="h-11 rounded-md bg-light-surface-card shadow-[0_2px_8px_rgba(13,59,46,0.04)] hover:bg-mint-tint text-light-on-surface transition-colors duration-tap-feedback active:scale-95"><span data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile tabular-nums">6</span></button>
+        <button type="button" data-key="7" class="h-11 rounded-md bg-light-surface-card shadow-[0_2px_8px_rgba(13,59,46,0.04)] hover:bg-mint-tint text-light-on-surface transition-colors duration-tap-feedback active:scale-95"><span data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile tabular-nums">7</span></button>
+        <button type="button" data-key="8" class="h-11 rounded-md bg-light-surface-card shadow-[0_2px_8px_rgba(13,59,46,0.04)] hover:bg-mint-tint text-light-on-surface transition-colors duration-tap-feedback active:scale-95"><span data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile tabular-nums">8</span></button>
+        <button type="button" data-key="9" class="h-11 rounded-md bg-light-surface-card shadow-[0_2px_8px_rgba(13,59,46,0.04)] hover:bg-mint-tint text-light-on-surface transition-colors duration-tap-feedback active:scale-95"><span data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile tabular-nums">9</span></button>
+        <button type="button" data-key="000" class="h-11 rounded-md bg-light-surface-card shadow-[0_2px_8px_rgba(13,59,46,0.04)] hover:bg-mint-tint text-light-on-surface-variant transition-colors duration-tap-feedback active:scale-95"><span data-design-text-token="title-md" class="font-title text-title-md tabular-nums">000</span></button>
+        <button type="button" data-key="0" class="h-11 rounded-md bg-light-surface-card shadow-[0_2px_8px_rgba(13,59,46,0.04)] hover:bg-mint-tint text-light-on-surface transition-colors duration-tap-feedback active:scale-95"><span data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile tabular-nums">0</span></button>
+        <button type="button" data-key="backspace" aria-label="Hapus digit" class="h-11 rounded-md bg-light-surface-card shadow-[0_2px_8px_rgba(13,59,46,0.04)] hover:bg-mint-tint text-light-on-surface-variant flex items-center justify-center transition-colors duration-tap-feedback active:scale-95">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">backspace</span>
+        </button>
+      </div>
+
+      <!-- Primary "Simpan Transfer" Button -->
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-card-pad py-3.5 shadow-[0_8px_20px_-6px_rgba(14,124,91,0.32)] transition-transform duration-tap-feedback ease-tap-feedback hover:opacity-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Simpan Transfer</span>
+      </button>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      let amount = '50000';
+      const displayEl = document.getElementById('amount-display');
+      const adminLabelEl = document.getElementById('admin-fee-label');
+      const adminChips = document.querySelectorAll('[data-admin-chip]');
+      const swapBtn = document.getElementById('swap-wallets-btn');
+      const fromName = document.getElementById('from-wallet-name');
+      const toName = document.getElementById('to-wallet-name');
+      const fromDot = document.getElementById('from-wallet-dot');
+      const toDot = document.getElementById('to-wallet-dot');
+
+      function formatRp(numStr) {
+        const clean = String(parseInt(numStr || '0', 10) || 0);
+        return 'Rp' + clean.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      }
+
+      function renderAmount() {
+        if (displayEl) displayEl.textContent = formatRp(amount);
+      }
+
+      document.querySelectorAll('[data-key]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const k = btn.dataset.key;
+          if (k === 'backspace') {
+            amount = amount.length > 1 ? amount.slice(0, -1) : '0';
+          } else {
+            amount = amount === '0' ? (k === '000' ? '0' : k) : amount + k;
+            if (amount.length > 9) amount = amount.slice(0, 9);
+          }
+          renderAmount();
+        });
+      });
+
+      document.querySelectorAll('[data-nominal]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          amount = btn.dataset.nominal;
+          renderAmount();
+        });
+      });
+
+      adminChips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          const val = chip.dataset.adminChip;
+          if (adminLabelEl) adminLabelEl.textContent = formatRp(val);
+          adminChips.forEach(function (c) {
+            const active = c === chip;
+            c.setAttribute('aria-pressed', String(active));
+            c.className = active
+              ? 'rounded-full py-1.5 px-gutter-sm bg-mint-tint border border-emerald-primary text-light-on-surface transition-all duration-tap-feedback ease-tap-feedback active:scale-95'
+              : 'rounded-full py-1.5 px-gutter-sm bg-light-surface border border-light-outline-variant text-light-on-surface-variant transition-all duration-tap-feedback ease-tap-feedback active:scale-95';
+          });
+        });
+      });
+
+      if (swapBtn && fromName && toName && fromDot && toDot) {
+        swapBtn.addEventListener('click', function () {
+          const tmpText = fromName.textContent;
+          fromName.textContent = toName.textContent;
+          toName.textContent = tmpText;
+          const tmpClass = fromDot.className;
+          fromDot.className = toDot.className;
+          toDot.className = tmpClass;
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
