@@ -60,10 +60,13 @@ final walletsByGroupProvider =
     Provider<AsyncValue<Map<WalletGroup, List<Wallet>>>>((ref) {
       return ref.watch(walletsProvider).whenData((wallets) {
         final grouped = <WalletGroup, List<Wallet>>{
-          for (final group in WalletGroup.values) group: <Wallet>[],
+          for (final group in WalletGroup.values)
+            if (group != WalletGroup.bank ||
+                wallets.any((wallet) => wallet.group == group))
+              group: <Wallet>[],
         };
         for (final wallet in wallets) {
-          grouped[wallet.group]!.add(wallet);
+          grouped[wallet.group]?.add(wallet);
         }
         return grouped;
       });

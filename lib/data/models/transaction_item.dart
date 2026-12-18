@@ -80,6 +80,8 @@ class TransactionItem {
     this.counterparty,
     this.reimburseStatus,
     this.linkedTransactionId,
+    this.importBatchId,
+    this.importFingerprint,
     required this.createdAt,
   });
 
@@ -100,6 +102,14 @@ class TransactionItem {
   final String? counterparty;
   final ReimburseStatus? reimburseStatus;
   final int? linkedTransactionId;
+
+  /// Groups rows inserted by a single migration batch so the latest import can
+  /// be undone atomically.
+  final String? importBatchId;
+
+  /// Deterministic duplicate-detection key for migrated rows.
+  final String? importFingerprint;
+
   final DateTime createdAt;
 
   /// Total debited from the source wallet for outflow types.
@@ -123,6 +133,8 @@ class TransactionItem {
     Object? counterparty = _unset,
     Object? reimburseStatus = _unset,
     Object? linkedTransactionId = _unset,
+    Object? importBatchId = _unset,
+    Object? importFingerprint = _unset,
     DateTime? createdAt,
   }) {
     return TransactionItem(
@@ -147,6 +159,12 @@ class TransactionItem {
       linkedTransactionId: identical(linkedTransactionId, _unset)
           ? this.linkedTransactionId
           : linkedTransactionId as int?,
+      importBatchId: identical(importBatchId, _unset)
+          ? this.importBatchId
+          : importBatchId as String?,
+      importFingerprint: identical(importFingerprint, _unset)
+          ? this.importFingerprint
+          : importFingerprint as String?,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -164,6 +182,8 @@ class TransactionItem {
       'counterparty': counterparty,
       'reimburse_status': reimburseStatus?.name,
       'linked_transaction_id': linkedTransactionId,
+      'import_batch_id': importBatchId,
+      'import_fingerprint': importFingerprint,
       'created_at': toDbTimestamp(createdAt),
     };
   }
@@ -184,6 +204,8 @@ class TransactionItem {
           ? null
           : ReimburseStatus.fromDb(rawStatus),
       linkedTransactionId: map['linked_transaction_id'] as int?,
+      importBatchId: map['import_batch_id'] as String?,
+      importFingerprint: map['import_fingerprint'] as String?,
       createdAt: fromDbTimestamp(map['created_at'] as String),
     );
   }
@@ -203,6 +225,8 @@ class TransactionItem {
         other.counterparty == counterparty &&
         other.reimburseStatus == reimburseStatus &&
         other.linkedTransactionId == linkedTransactionId &&
+        other.importBatchId == importBatchId &&
+        other.importFingerprint == importFingerprint &&
         other.createdAt.millisecondsSinceEpoch ==
             createdAt.millisecondsSinceEpoch;
   }
@@ -220,6 +244,8 @@ class TransactionItem {
     counterparty,
     reimburseStatus,
     linkedTransactionId,
+    importBatchId,
+    importFingerprint,
     createdAt.millisecondsSinceEpoch,
   );
 

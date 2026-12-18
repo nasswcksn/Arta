@@ -74,6 +74,11 @@ class AppDatabase {
         version: version,
         singleInstance: false,
         onConfigure: (db) async {
+          // Foreign keys are enabled in onOpen, after onCreate/onUpgrade, so
+          // schema migrations can rebuild tables without tripping child FKs.
+          await db.execute('PRAGMA foreign_keys = OFF');
+        },
+        onOpen: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
         },
         onCreate: _onCreate,

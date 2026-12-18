@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/motion.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/utils.dart';
 import '../../data/models/category.dart';
@@ -120,8 +121,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final pendingTotal = pending.fold<int>(0, (sum, tx) => sum + tx.amount);
 
     final total = totalAsync.value;
-    final totalText = total == null ? 'Rp…' : formatRupiah(total);
-    final balanceText = _balanceHidden ? 'Rp••••••••' : totalText;
 
     return Scaffold(
       backgroundColor: AppColors.offWhiteSheet,
@@ -159,12 +158,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Text(
-                      balanceText,
-                      style: AppTypography.moneyDisplay.copyWith(
-                        color: AppColors.pureWhite,
-                      ),
-                    ),
+                    child: total == null
+                        ? Text(
+                            _balanceHidden ? 'Rp••••••••' : 'Rp…',
+                            style: AppTypography.moneyDisplay.copyWith(
+                              color: AppColors.pureWhite,
+                            ),
+                          )
+                        : ArtaAnimatedAmount(
+                            value: total,
+                            hidden: _balanceHidden,
+                            style: AppTypography.moneyDisplay.copyWith(
+                              color: AppColors.pureWhite,
+                            ),
+                          ),
                   ),
                   const SizedBox(height: AppSpacing.cardPad),
                   Text(
@@ -312,38 +319,50 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       children: [
         for (var g = 0; g < days.length; g++) ...[
           if (g > 0) const SizedBox(height: AppSpacing.md),
-          Text(
-            formatFeedDayLabel(days[g]),
-            style: AppTypography.labelSmall.copyWith(
-              color: AppColors.mutedText,
-              letterSpacing: 0.8,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: const BoxDecoration(
-              color: AppColors.pureWhite,
-              borderRadius: AppRadii.cardRadius,
-              boxShadow: AppShadows.ambient,
-            ),
+          ArtaStaggerEntrance(
+            key: ValueKey('home-feed-${_filter.name}-$g'),
+            index: g,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (var i = 0; i < groups[days[g]]!.length; i++) ...[
-                  if (i > 0)
-                    const Divider(height: 1, color: AppColors.outlineVariant),
-                  TransactionRow(
-                    transaction: groups[days[g]]![i],
-                    wallets: wallets,
-                    categories: categories,
-                    onTap: () => openTransactionActions(
-                      context,
-                      transaction: groups[days[g]]![i],
-                      wallets: wallets,
-                      categories: categories,
-                    ),
+                Text(
+                  formatFeedDayLabel(days[g]),
+                  style: AppTypography.labelSmall.copyWith(
+                    color: AppColors.mutedText,
+                    letterSpacing: 0.8,
                   ),
-                ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: const BoxDecoration(
+                    color: AppColors.pureWhite,
+                    borderRadius: AppRadii.cardRadius,
+                    boxShadow: AppShadows.ambient,
+                  ),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < groups[days[g]]!.length; i++) ...[
+                        if (i > 0)
+                          const Divider(
+                            height: 1,
+                            color: AppColors.outlineVariant,
+                          ),
+                        TransactionRow(
+                          transaction: groups[days[g]]![i],
+                          wallets: wallets,
+                          categories: categories,
+                          onTap: () => openTransactionActions(
+                            context,
+                            transaction: groups[days[g]]![i],
+                            wallets: wallets,
+                            categories: categories,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -543,38 +562,42 @@ class _QuickTile extends StatelessWidget {
     return Semantics(
       button: true,
       label: semanticsLabel ?? label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x2E0D3B2E),
-                    blurRadius: 20,
-                    offset: Offset(0, 8),
-                  ),
-                ],
+      child: ArtaPressable(
+        pressedScale: 0.93,
+        haptic: ArtaHaptic.lightImpact,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x2E0D3B2E),
+                      blurRadius: 20,
+                      offset: Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: tile,
               ),
-              child: tile,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.labelSmall.copyWith(
-                color: AppColors.softMint,
-                fontFeatures: AppTypography.tabularFigures,
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.labelSmall.copyWith(
+                  color: AppColors.softMint,
+                  fontFeatures: AppTypography.tabularFigures,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

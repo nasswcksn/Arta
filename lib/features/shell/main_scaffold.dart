@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/motion.dart';
 import '../../core/theme/theme.dart';
 import '../../providers/providers.dart';
 import '../analytics/analytics_screen.dart';
@@ -42,6 +43,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
   Widget build(BuildContext context) {
     final tab = ref.watch(navigationProvider.select((state) => state.tab));
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final reduceMotion = AppMotion.reduced(context);
 
     return Scaffold(
       backgroundColor: AppColors.offWhiteSheet,
@@ -49,8 +51,8 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
         children: [
           Positioned.fill(
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 280),
-              switchInCurve: Curves.easeOutCubic,
+              duration: reduceMotion ? Duration.zero : AppMotion.standard,
+              switchInCurve: AppMotion.easeOutSmooth,
               switchOutCurve: Curves.easeInCubic,
               layoutBuilder: (currentChild, previousChildren) {
                 return Stack(
@@ -138,6 +140,7 @@ class _GlassNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = AppMotion.reduced(context);
     final borderRadius = BorderRadius.circular(_radius);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -183,8 +186,10 @@ class _GlassNavBar extends StatelessWidget {
                               return Stack(
                                 children: [
                                   AnimatedPositioned(
-                                    duration: const Duration(milliseconds: 280),
-                                    curve: Curves.easeOutCubic,
+                                    duration: reduceMotion
+                                        ? Duration.zero
+                                        : AppMotion.standard,
+                                    curve: AppMotion.easeOutSmooth,
                                     left: slot * _activeIndex,
                                     top: 0,
                                     bottom: 0,
@@ -279,6 +284,7 @@ class _NavTabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foreground = active ? AppColors.deepHeading : AppColors.mutedText;
+    final reduceMotion = AppMotion.reduced(context);
     return Semantics(
       button: true,
       selected: active,
@@ -293,9 +299,9 @@ class _NavTabButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               AnimatedScale(
-                scale: active ? 1.08 : 1.0,
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
+                scale: active ? 1.06 : 1.0,
+                duration: reduceMotion ? Duration.zero : AppMotion.fast,
+                curve: AppMotion.easeOutSmooth,
                 child: Icon(icon, size: 20, color: foreground),
               ),
               const SizedBox(height: 1),
@@ -313,45 +319,72 @@ class _NavTabButton extends StatelessWidget {
   }
 }
 
-class _AddActionButton extends StatelessWidget {
+class _AddActionButton extends StatefulWidget {
   const _AddActionButton({required this.onTap});
 
   final VoidCallback onTap;
 
   @override
+  State<_AddActionButton> createState() => _AddActionButtonState();
+}
+
+class _AddActionButtonState extends State<_AddActionButton> {
+  bool _opening = false;
+
+  Future<void> _handleTap() async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    try {
+      await Future<void>.sync(widget.onTap);
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final reduceMotion = AppMotion.reduced(context);
     return Tooltip(
       message: 'Catat transaksi baru',
       child: Semantics(
         button: true,
         label: 'Catat transaksi baru',
-        child: DecoratedBox(
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x730E7C5B),
-                blurRadius: 24,
-                offset: Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Material(
-            color: AppColors.primary,
-            shape: const CircleBorder(
-              side: BorderSide(color: AppColors.pureWhite, width: 2),
+        child: ArtaPressable(
+          pressedScale: 0.92,
+          haptic: ArtaHaptic.lightImpact,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x730E7C5B),
+                  blurRadius: 24,
+                  offset: Offset(0, 10),
+                ),
+              ],
             ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: const SizedBox(
-                width: 48,
-                height: 48,
-                child: Icon(
-                  Icons.add_rounded,
-                  size: 24,
-                  color: AppColors.pureWhite,
+            child: Material(
+              color: AppColors.primary,
+              shape: const CircleBorder(
+                side: BorderSide(color: AppColors.pureWhite, width: 2),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: _handleTap,
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: AnimatedRotation(
+                    turns: _opening && !reduceMotion ? 0.125 : 0,
+                    duration: reduceMotion ? Duration.zero : AppMotion.fast,
+                    curve: AppMotion.easeOutSmooth,
+                    child: const Icon(
+                      Icons.add_rounded,
+                      size: 24,
+                      color: AppColors.pureWhite,
+                    ),
+                  ),
                 ),
               ),
             ),

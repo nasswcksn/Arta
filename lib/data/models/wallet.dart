@@ -1,9 +1,10 @@
 import '../db/db_timestamp.dart';
 
-/// Groups shown as sections on the Dompet screen.
+/// Groups shown as sections on the Dompet screen and onboarding.
 enum WalletGroup {
   cash('Tunai'),
-  ewallet('E-Wallet');
+  ewallet('E-Wallet'),
+  bank('Bank');
 
   const WalletGroup(this.label);
 
@@ -15,6 +16,27 @@ enum WalletGroup {
       if (group.name == value) return group;
     }
     throw ArgumentError.value(value, 'group_name', 'Grup dompet tidak dikenal');
+  }
+
+  /// Lenient parser used by migration input (`"bank"`, `"Bank"`, `"rekening"`,
+  /// `"cash"`, `"tunai"`, `"e-wallet"`, ...). Falls back to [cash].
+  static WalletGroup parse(String? raw) {
+    final value = (raw ?? '').trim().toLowerCase();
+    if (value == 'bank' ||
+        value == 'rekening' ||
+        value == 'bank account' ||
+        value == 'akun bank' ||
+        value == 'tabungan') {
+      return WalletGroup.bank;
+    }
+    if (value == 'ewallet' ||
+        value == 'e-wallet' ||
+        value == 'e wallet' ||
+        value == 'dompet digital' ||
+        value == 'digital') {
+      return WalletGroup.ewallet;
+    }
+    return WalletGroup.cash;
   }
 }
 
@@ -46,6 +68,7 @@ class Wallet {
 
   bool get isCash => group == WalletGroup.cash;
   bool get isEwallet => group == WalletGroup.ewallet;
+  bool get isBank => group == WalletGroup.bank;
 
   Wallet copyWith({
     int? id,

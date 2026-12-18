@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/motion/motion.dart';
 import '../../../core/theme/theme.dart';
 
 enum FilterPillVariant { home, history }
@@ -34,37 +35,41 @@ class FilterPill extends StatelessWidget {
         ? AppShadows.ambient
         : const <BoxShadow>[];
 
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        curve: const Cubic(0.2, 0, 0, 1),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(999),
-          boxShadow: shadows,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (dotColor != null) ...[
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: dotColor,
-                  shape: BoxShape.circle,
+    return ArtaPressable(
+      pressedScale: 0.96,
+      haptic: ArtaHaptic.selectionClick,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: AppMotion.fast,
+          curve: AppMotion.easeFast,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: shadows,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (dotColor != null) ...[
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: dotColor,
+                    shape: BoxShape.circle,
+                  ),
                 ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                label,
+                style: AppTypography.labelLarge.copyWith(color: foreground),
               ),
-              const SizedBox(width: 6),
             ],
-            Text(
-              label,
-              style: AppTypography.labelLarge.copyWith(color: foreground),
-            ),
-          ],
+          ),
         ),
       ),
     );

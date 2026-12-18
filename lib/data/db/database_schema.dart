@@ -1,22 +1,23 @@
-/// SQLite schema for Arta (version 1).
+/// SQLite schema for Arta (version 3).
 ///
 /// All currency columns (`balance`, `amount`, `admin_fee`) are strictly
 /// `INTEGER` in Rupiah — never `REAL`.
 abstract final class DatabaseSchema {
-  static const int version = 2;
+  static const int version = 3;
 
   static const String walletsTable = 'wallets';
   static const String categoriesTable = 'categories';
   static const String transactionsTable = 'transactions';
   static const String quickPresetsTable = 'quick_presets';
   static const String settingsTable = 'settings';
+  static const String importBatchesTable = 'import_batches';
 
   static const List<String> createStatements = [
     '''
     CREATE TABLE $walletsTable (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
-      group_name TEXT NOT NULL CHECK (group_name IN ('cash', 'ewallet')),
+      group_name TEXT NOT NULL CHECK (group_name IN ('cash', 'ewallet', 'bank')),
       balance INTEGER NOT NULL DEFAULT 0,
       color_hex TEXT NOT NULL DEFAULT '#148F64',
       icon_key TEXT NOT NULL DEFAULT 'wallet',
@@ -54,6 +55,8 @@ abstract final class DatabaseSchema {
         reimburse_status IS NULL OR reimburse_status IN ('pending', 'settled')
       ),
       linked_transaction_id INTEGER REFERENCES $transactionsTable(id) ON DELETE SET NULL,
+      import_batch_id TEXT,
+      import_fingerprint TEXT,
       created_at TEXT NOT NULL,
       CHECK (type = 'adjustment' OR amount > 0),
       CHECK (type <> 'adjustment' OR amount <> 0),
@@ -76,11 +79,22 @@ abstract final class DatabaseSchema {
       value TEXT NOT NULL
     )
     ''',
+    '''
+    CREATE TABLE $importBatchesTable (
+      batch_id TEXT PRIMARY KEY,
+      pre_balances TEXT NOT NULL,
+      post_balances TEXT NOT NULL,
+      created_wallet_ids TEXT NOT NULL,
+      created_category_ids TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+    ''',
     'CREATE INDEX idx_transactions_created_at ON $transactionsTable(created_at)',
     'CREATE INDEX idx_transactions_wallet_id ON $transactionsTable(wallet_id)',
     'CREATE INDEX idx_transactions_to_wallet_id ON $transactionsTable(to_wallet_id)',
     'CREATE INDEX idx_transactions_type ON $transactionsTable(type)',
     'CREATE INDEX idx_transactions_linked ON $transactionsTable(linked_transaction_id)',
+    'CREATE INDEX idx_transactions_import_batch ON $transactionsTable(import_batch_id)',
   ];
 
   /// Forward migrations keyed by the version they upgrade *to*.
@@ -89,12 +103,58 @@ abstract final class DatabaseSchema {
   ///
   /// Version 2 adds the `settings` key-value table used for lightweight
   /// first-launch state such as whether onboarding has been completed.
+  ///
+  /// Version 3 adds the `bank` wallet group plus `import_batch_id` /
+  /// `import_fingerprint` on transactions for the universal migration engine.
+  /// SQLite cannot alter a CHECK constraint in place, so `wallets` is rebuilt
+  /// and copied; foreign keys are disabled during upgrade and re-enabled in
+  /// `onOpen`.
   static const Map<int, List<String>> migrations = <int, List<String>>{
     2: [
       '''
       CREATE TABLE settings (
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
+      )
+      ''',
+    ],
+    3: [
+      '''
+      CREATE TABLE wallets_v3 (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        group_name TEXT NOT NULL CHECK (group_name IN ('cash', 'ewallet', 'bank')),
+        balance INTEGER NOT NULL DEFAULT 0,
+        color_hex TEXT NOT NULL DEFAULT '#148F64',
+        icon_key TEXT NOT NULL DEFAULT 'wallet',
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+      ''',
+      '''
+      INSERT INTO wallets_v3 (
+        id, name, group_name, balance, color_hex, icon_key, sort_order,
+        created_at, updated_at
+      )
+      SELECT
+        id, name, group_name, balance, color_hex, icon_key, sort_order,
+        created_at, updated_at
+      FROM wallets
+      ''',
+      'DROP TABLE wallets',
+      'ALTER TABLE wallets_v3 RENAME TO wallets',
+      'ALTER TABLE transactions ADD COLUMN import_batch_id TEXT',
+      'ALTER TABLE transactions ADD COLUMN import_fingerprint TEXT',
+      'CREATE INDEX idx_transactions_import_batch ON transactions(import_batch_id)',
+      '''
+      CREATE TABLE import_batches (
+        batch_id TEXT PRIMARY KEY,
+        pre_balances TEXT NOT NULL,
+        post_balances TEXT NOT NULL,
+        created_wallet_ids TEXT NOT NULL,
+        created_category_ids TEXT NOT NULL,
+        created_at TEXT NOT NULL
       )
       ''',
     ],

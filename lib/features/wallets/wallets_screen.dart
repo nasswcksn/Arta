@@ -2,13 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/motion.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/csv_exporter.dart';
 import '../../core/utils/utils.dart';
 import '../../data/models/category.dart';
 import '../../data/models/transaction_item.dart';
 import '../../data/models/wallet.dart';
+import '../../data/services/migration_import_service.dart';
 import '../../providers/providers.dart';
+import '../migration/migration_screen.dart';
 import '../shared/display/app_icons.dart';
 import '../shared/display/transaction_display.dart';
 import '../shared/widgets/arta_layout.dart';
@@ -67,9 +70,18 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
     List<Category> categories,
   ) async {
     if (wallets.isEmpty) return;
+    final service = MigrationImportService(ref.read(appDatabaseProvider));
+    String? latestBatchId;
+    try {
+      latestBatchId = await service.latestBatchId();
+    } catch (_) {
+      latestBatchId = null;
+    }
+    if (!mounted) return;
     final action = await showArtaBottomSheet<_WalletMenuAction>(
       context,
-      builder: (sheetContext) => const _WalletMenuSheet(),
+      builder: (sheetContext) =>
+          _WalletMenuSheet(hasImportBatch: latestBatchId != null),
     );
     if (!mounted || action == null) return;
     switch (action) {
@@ -82,8 +94,48 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
         );
         if (!mounted || picked == null) return;
         await _reconcile(picked);
+      case _WalletMenuAction.migrate:
+        await _openMigration();
       case _WalletMenuAction.exportCsv:
         await _exportCsv(transactions, wallets, categories);
+      case _WalletMenuAction.undoImport:
+        await _undoLastImport();
+    }
+  }
+
+  Future<void> _openMigration() async {
+    await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => const MigrationScreen()));
+    if (!mounted) return;
+    ref.invalidate(transactionsProvider);
+    ref.invalidate(walletsProvider);
+    ref.invalidate(categoriesProvider);
+  }
+
+  Future<void> _undoLastImport() async {
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Batalkan Impor Terakhir?',
+      message:
+          'Semua transaksi dari impor terakhir akan dihapus dan saldo dompet '
+          'dikembalikan ke kondisi sebelumnya.',
+      confirmLabel: 'Batalkan Impor',
+    );
+    if (!mounted || !confirmed) return;
+    try {
+      final service = MigrationImportService(ref.read(appDatabaseProvider));
+      final undone = await service.undoImportBatch();
+      await ref.read(transactionsProvider.notifier).reload();
+      ref.invalidate(walletsProvider);
+      ref.invalidate(categoriesProvider);
+      if (!mounted) return;
+      showArtaMessage(
+        context,
+        'Impor terakhir dibatalkan (${undone.removedCount} transaksi dihapus).',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      showArtaMessage(context, friendlyErrorMessage(error));
     }
   }
 
@@ -352,10 +404,14 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
                   index == activeIndex || wallet.id == activeWalletId;
               return Padding(
                 padding: const EdgeInsets.only(right: AppSpacing.md),
-                child: _WalletCarouselCard(
-                  wallet: wallet,
-                  active: active,
-                  onReconcile: () => _reconcile(wallet),
+                child: ArtaPressable(
+                  pressedScale: 0.96,
+                  haptic: ArtaHaptic.selectionClick,
+                  child: _WalletCarouselCard(
+                    wallet: wallet,
+                    active: active,
+                    onReconcile: () => _reconcile(wallet),
+                  ),
                 ),
               );
             },
@@ -542,10 +598,12 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
   }
 }
 
-enum _WalletMenuAction { reconcile, exportCsv }
+enum _WalletMenuAction { reconcile, migrate, exportCsv, undoImport }
 
 class _WalletMenuSheet extends StatelessWidget {
-  const _WalletMenuSheet();
+  const _WalletMenuSheet({required this.hasImportBatch});
+
+  final bool hasImportBatch;
 
   @override
   Widget build(BuildContext context) {
@@ -589,12 +647,39 @@ class _WalletMenuSheet extends StatelessWidget {
                   child: Divider(height: 1, thickness: 1),
                 ),
                 _WalletMenuTile(
+                  key: const ValueKey('wallet-menu-migrate'),
+                  icon: Icons.swap_horiz_rounded,
+                  title: 'Migrasi / Impor Riwayat',
+                  subtitle: 'Pindahkan catatan lama dari file atau AI',
+                  onTap: () =>
+                      Navigator.of(context).pop(_WalletMenuAction.migrate),
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(left: 60),
+                  child: Divider(height: 1, thickness: 1),
+                ),
+                _WalletMenuTile(
                   icon: Icons.ios_share_rounded,
                   title: 'Ekspor CSV',
                   subtitle: 'Bagikan backup seluruh transaksi',
                   onTap: () =>
                       Navigator.of(context).pop(_WalletMenuAction.exportCsv),
                 ),
+                if (hasImportBatch) ...[
+                  const Padding(
+                    padding: EdgeInsets.only(left: 60),
+                    child: Divider(height: 1, thickness: 1),
+                  ),
+                  _WalletMenuTile(
+                    key: const ValueKey('wallet-menu-undo-import'),
+                    icon: Icons.undo_rounded,
+                    title: 'Batalkan Impor Terakhir',
+                    subtitle:
+                        'Hapus transaksi impor terakhir dan pulihkan saldo',
+                    onTap: () =>
+                        Navigator.of(context).pop(_WalletMenuAction.undoImport),
+                  ),
+                ],
               ],
             ),
           ),
@@ -606,6 +691,7 @@ class _WalletMenuSheet extends StatelessWidget {
 
 class _WalletMenuTile extends StatelessWidget {
   const _WalletMenuTile({
+    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -850,6 +936,8 @@ class _WalletCarouselCard extends StatelessWidget {
         return 'DOMPET TUNAI';
       case WalletGroup.ewallet:
         return 'E-WALLET';
+      case WalletGroup.bank:
+        return 'REKENING BANK';
     }
   }
 
@@ -959,8 +1047,8 @@ class _WalletCarouselCard extends StatelessWidget {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: Text(
-                            formatRupiah(wallet.balance),
+                          child: ArtaAnimatedAmount(
+                            value: wallet.balance,
                             style: AppTypography.moneyDisplay.copyWith(
                               color: foreground,
                             ),
@@ -1052,82 +1140,86 @@ class _WalletListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.pureWhite,
-      borderRadius: AppRadii.cardRadius,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(AppSpacing.cardPad),
-          decoration: const BoxDecoration(
-            borderRadius: AppRadii.cardRadius,
-            boxShadow: AppShadows.ambient,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(
-                  color: AppColors.softMint,
-                  borderRadius: AppRadii.iconBoxRadius,
+    return ArtaPressable(
+      pressedScale: 0.96,
+      haptic: ArtaHaptic.selectionClick,
+      child: Material(
+        color: AppColors.pureWhite,
+        borderRadius: AppRadii.cardRadius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(AppSpacing.cardPad),
+            decoration: const BoxDecoration(
+              borderRadius: AppRadii.cardRadius,
+              boxShadow: AppShadows.ambient,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: AppColors.softMint,
+                    borderRadius: AppRadii.iconBoxRadius,
+                  ),
+                  child: Icon(
+                    walletIcon(wallet),
+                    size: 20,
+                    color: AppColors.deepHeading,
+                  ),
                 ),
-                child: Icon(
-                  walletIcon(wallet),
-                  size: 20,
-                  color: AppColors.deepHeading,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        wallet.name,
+                        style: AppTypography.titleMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        formatRupiah(wallet.balance),
+                        style: AppTypography.tabular(AppTypography.bodySmall),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      wallet.name,
-                      style: AppTypography.titleMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      formatRupiah(wallet.balance),
-                      style: AppTypography.tabular(AppTypography.bodySmall),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.softMint,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Sesuaikan',
-                      style: AppTypography.labelSmall.copyWith(
+                const SizedBox(width: AppSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.softMint,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Sesuaikan',
+                        style: AppTypography.labelSmall.copyWith(
+                          color: AppColors.deepHeading,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
                         color: AppColors.deepHeading,
                       ),
-                    ),
-                    const SizedBox(width: 2),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      size: 16,
-                      color: AppColors.deepHeading,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

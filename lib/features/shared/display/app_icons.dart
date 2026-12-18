@@ -58,6 +58,11 @@ IconData appIcon(String key, {IconData fallback = Icons.category_rounded}) {
       return Icons.category_rounded;
     case 'bolt':
       return Icons.bolt_rounded;
+    case 'account_balance':
+    case 'bank':
+      return Icons.account_balance_rounded;
+    case 'credit_card':
+      return Icons.credit_card_rounded;
     default:
       return fallback;
   }
@@ -67,9 +72,11 @@ IconData appIcon(String key, {IconData fallback = Icons.category_rounded}) {
 IconData walletIcon(Wallet wallet) {
   return appIcon(
     wallet.iconKey,
-    fallback: wallet.isCash
-        ? Icons.account_balance_wallet_rounded
-        : Icons.wallet_rounded,
+    fallback: switch (wallet.group) {
+      WalletGroup.cash => Icons.account_balance_wallet_rounded,
+      WalletGroup.ewallet => Icons.wallet_rounded,
+      WalletGroup.bank => Icons.account_balance_rounded,
+    },
   );
 }
 

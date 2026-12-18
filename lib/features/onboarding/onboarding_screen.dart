@@ -6,6 +6,7 @@ import '../../core/theme/theme.dart';
 import '../../core/utils/utils.dart';
 import '../../data/models/wallet.dart';
 import '../../providers/providers.dart';
+import '../migration/migration_screen.dart';
 import '../shared/display/app_icons.dart';
 import '../shared/widgets/sheet_chrome.dart';
 
@@ -73,6 +74,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
+  Future<void> _openMigration() async {
+    await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => const MigrationScreen()));
+    if (!mounted) return;
+    ref.invalidate(walletsProvider);
+    ref.invalidate(categoriesProvider);
+    ref.invalidate(transactionsProvider);
+  }
+
   @override
   Widget build(BuildContext context) {
     final walletsAsync = ref.watch(walletsProvider);
@@ -114,6 +124,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             error: _error,
             onSave: () => _finish(skip: false),
             onSkip: () => _finish(skip: true),
+            onImport: _saving ? null : _openMigration,
           ),
         ],
       ),
@@ -310,12 +321,14 @@ class _Footer extends StatelessWidget {
     required this.error,
     required this.onSave,
     required this.onSkip,
+    required this.onImport,
   });
 
   final bool saving;
   final String? error;
   final VoidCallback onSave;
   final VoidCallback onSkip;
+  final VoidCallback? onImport;
 
   @override
   Widget build(BuildContext context) {
@@ -357,6 +370,21 @@ class _Footer extends StatelessWidget {
                 icon: Icons.check_rounded,
                 busy: saving,
                 onTap: onSave,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              OutlinedButton.icon(
+                onPressed: saving ? null : onImport,
+                icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                label: const Text('Punya catatan lama? Impor riwayat'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  side: const BorderSide(color: AppColors.outlineVariant),
+                  minimumSize: const Size.fromHeight(46),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadii.fullRadius,
+                  ),
+                  textStyle: AppTypography.labelLarge,
+                ),
               ),
               const SizedBox(height: AppSpacing.xs),
               TextButton(

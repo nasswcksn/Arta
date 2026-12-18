@@ -86,7 +86,12 @@ class WalletRepository {
         group: group,
         balance: 0,
         colorHex:
-            colorHex ?? (group == WalletGroup.cash ? '#082E20' : '#148F64'),
+            colorHex ??
+            switch (group) {
+              WalletGroup.cash => '#082E20',
+              WalletGroup.ewallet => '#148F64',
+              WalletGroup.bank => '#0EA5E9',
+            },
         iconKey: iconKey ?? 'wallet',
         sortOrder: order,
         createdAt: now,

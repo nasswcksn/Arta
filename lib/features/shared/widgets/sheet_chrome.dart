@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/motion/motion.dart';
 import '../../../core/theme/theme.dart';
 
 /// Centered 40×4 grab handle at the top of modal sheets.
@@ -110,28 +111,88 @@ class SheetIconButton extends StatelessWidget {
   }
 }
 
-/// Opens a modal sheet using Arta's transparent, keyboard-aware container.
+/// Opens a modal sheet using Arta's keyboard-aware container with an
+/// origin-anchored bottom transition: scale + slide from `Alignment.bottomCenter`
+/// on [AppMotion.easeEmphasized] while the scrim fades in.
 Future<T?> showArtaBottomSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
 }) {
-  return showModalBottomSheet<T>(
+  final reduceMotion = AppMotion.reduced(context);
+  return showGeneralDialog<T>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: AppColors.deepHeading.withValues(alpha: 0.38),
-    builder: (sheetContext) {
-      final bottomInset = MediaQuery.viewInsetsOf(sheetContext).bottom;
-      return Padding(
-        padding: EdgeInsets.only(bottom: bottomInset),
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: builder(sheetContext),
+    transitionDuration: reduceMotion ? Duration.zero : AppMotion.emphasized,
+    pageBuilder: (dialogContext, animation, secondaryAnimation) {
+      final media = MediaQuery.of(dialogContext);
+      final bottomInset = media.viewInsets.bottom;
+      // The outer padding already lifts the sheet above the keyboard, so the
+      // sheet content should not add the inset a second time.
+      final sheetMedia = media.removeViewInsets(removeBottom: true);
+      return MediaQuery(
+        data: sheetMedia,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: bottomInset),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: _ArtaSheetTransition(
+                animation: animation,
+                reduceMotion: reduceMotion,
+                child: Builder(builder: builder),
+              ),
+            ),
+          ),
         ),
       );
     },
   );
+}
+
+class _ArtaSheetTransition extends StatelessWidget {
+  const _ArtaSheetTransition({
+    required this.animation,
+    required this.reduceMotion,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final bool reduceMotion;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (reduceMotion) return child;
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: AppMotion.easeEmphasized,
+      reverseCurve: AppMotion.easeFast,
+    );
+    final fade = CurvedAnimation(
+      parent: animation,
+      curve: const Interval(0, 0.7, curve: Curves.easeOut),
+      reverseCurve: Curves.easeIn,
+    );
+    final scale = Tween<double>(begin: 0.94, end: 1.0).animate(curved);
+    final slide = Tween<Offset>(
+      begin: const Offset(0, 0.06),
+      end: Offset.zero,
+    ).animate(curved);
+    return FadeTransition(
+      opacity: fade,
+      child: SlideTransition(
+        position: slide,
+        child: ScaleTransition(
+          alignment: Alignment.bottomCenter,
+          scale: scale,
+          child: child,
+        ),
+      ),
+    );
+  }
 }
 
 /// Full-width pill-shaped primary button used in sheets and cards.
@@ -152,40 +213,45 @@ class PrimaryPillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null && !busy;
-    return Material(
-      color: enabled ? AppColors.primary : AppColors.outlineVariant,
-      borderRadius: BorderRadius.circular(999),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        child: SizedBox(
-          height: 50,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (busy)
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColors.pureWhite,
+    return ArtaPressable(
+      enabled: enabled,
+      pressedScale: 0.96,
+      haptic: ArtaHaptic.lightImpact,
+      child: Material(
+        color: enabled ? AppColors.primary : AppColors.outlineVariant,
+        borderRadius: BorderRadius.circular(999),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          child: SizedBox(
+            height: 50,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (busy)
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.pureWhite,
+                    ),
+                  )
+                else if (icon != null)
+                  Icon(
+                    icon,
+                    size: 18,
+                    color: enabled ? AppColors.pureWhite : AppColors.mutedText,
                   ),
-                )
-              else if (icon != null)
-                Icon(
-                  icon,
-                  size: 18,
-                  color: enabled ? AppColors.pureWhite : AppColors.mutedText,
+                if (busy || icon != null) const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: AppTypography.labelLarge.copyWith(
+                    color: enabled ? AppColors.pureWhite : AppColors.mutedText,
+                  ),
                 ),
-              if (busy || icon != null) const SizedBox(width: 8),
-              Text(
-                label,
-                style: AppTypography.labelLarge.copyWith(
-                  color: enabled ? AppColors.pureWhite : AppColors.mutedText,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

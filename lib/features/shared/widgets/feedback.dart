@@ -19,6 +19,8 @@ void showArtaSnackBar(
     SnackBar(
       duration: duration,
       behavior: SnackBarBehavior.floating,
+      backgroundColor: AppColors.deepHeading,
+      elevation: 12,
       margin: EdgeInsets.fromLTRB(16, 0, 16, artaSnackBarBottomGap(context)),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       shape: const RoundedRectangleBorder(borderRadius: AppRadii.baseRadius),

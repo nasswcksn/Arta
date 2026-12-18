@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/motion.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/utils.dart';
 import '../../data/models/category.dart';
@@ -1183,24 +1184,28 @@ class _NumpadKey extends StatelessWidget {
             : AppTypography.headlineLargeMobile,
       );
     }
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: AppRadii.iconBoxRadius,
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A0D3B2E),
-            blurRadius: 8,
-            offset: Offset(0, 2),
+    return ArtaPressable(
+      pressedScale: 0.93,
+      haptic: ArtaHaptic.lightImpact,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: AppRadii.iconBoxRadius,
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0A0D3B2E),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Material(
+          color: AppColors.pureWhite,
+          borderRadius: AppRadii.iconBoxRadius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => onTap(label),
+            child: SizedBox(height: 44, child: Center(child: child)),
           ),
-        ],
-      ),
-      child: Material(
-        color: AppColors.pureWhite,
-        borderRadius: AppRadii.iconBoxRadius,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => onTap(label),
-          child: SizedBox(height: 44, child: Center(child: child)),
         ),
       ),
     );
