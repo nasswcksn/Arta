@@ -15,6 +15,7 @@ import '../../data/models/wallet.dart';
 import '../../data/services/migration_import_service.dart';
 import '../../providers/providers.dart';
 import '../shared/widgets/feedback.dart';
+import '../shared/widgets/private_amount.dart';
 import '../shared/widgets/sheet_chrome.dart';
 
 /// Guided three-step historical import: optional AI conversion, paste/pick
@@ -1668,12 +1669,16 @@ class _WalletMappingCard extends StatelessWidget {
           ),
           if (draft.openingBalance != null || draft.currentBalance != null) ...[
             const SizedBox(height: 4),
-            Text(
+            PrivateAmountText(
               [
                 if (draft.openingBalance != null)
                   'Saldo awal ${formatRupiah(draft.openingBalance!)}',
                 if (draft.currentBalance != null)
                   'Saldo akhir ${formatRupiah(draft.currentBalance!)}',
+              ].join(' • '),
+              hiddenText: [
+                if (draft.openingBalance != null) 'Saldo awal $maskedRupiah',
+                if (draft.currentBalance != null) 'Saldo akhir $maskedRupiah',
               ].join(' • '),
               style: AppTypography.bodySmall,
             ),

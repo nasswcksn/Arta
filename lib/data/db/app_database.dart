@@ -148,14 +148,14 @@ class AppDatabase {
     await insertWallet(
       name: 'GoPay',
       group: 'ewallet',
-      colorHex: '#148F64',
+      colorHex: '#00AED6',
       iconKey: 'wallet',
       sortOrder: 2,
     );
     await insertWallet(
       name: 'DANA',
       group: 'ewallet',
-      colorHex: '#0B6E4A',
+      colorHex: '#118EEA',
       iconKey: 'wallet',
       sortOrder: 3,
     );
@@ -169,7 +169,7 @@ class AppDatabase {
     await insertWallet(
       name: 'OVO',
       group: 'ewallet',
-      colorHex: '#063F2A',
+      colorHex: '#4C3494',
       iconKey: 'wallet',
       sortOrder: 5,
     );

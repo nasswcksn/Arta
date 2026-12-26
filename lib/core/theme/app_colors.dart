@@ -74,10 +74,10 @@ abstract final class AppColors {
   // ----------------------------------------------------------- Wallet accents
   static const Color walletCash = Color(0xFF082E20);
   static const Color walletReserve = Color(0xFF4A6B61);
-  static const Color walletGoPay = Color(0xFF148F64);
-  static const Color walletDana = Color(0xFF0B6E4A);
+  static const Color walletGoPay = Color(0xFF00AED6);
+  static const Color walletDana = Color(0xFF118EEA);
   static const Color walletShopeePay = Color(0xFFEE4D2D);
-  static const Color walletOvo = Color(0xFF063F2A);
+  static const Color walletOvo = Color(0xFF4C3494);
 
   // ---------------------------------------------------------------- Gradients
   /// Diagonal brand gradient for hero cards and prominent surfaces.

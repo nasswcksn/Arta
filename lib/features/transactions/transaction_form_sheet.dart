@@ -9,6 +9,7 @@ import '../../data/models/transaction_item.dart';
 import '../../data/models/wallet.dart';
 import '../../providers/providers.dart';
 import '../shared/display/app_icons.dart';
+import '../shared/display/wallet_visual.dart';
 import '../shared/widgets/feedback.dart';
 import '../shared/widgets/sheet_chrome.dart';
 import '../shared/widgets/wallet_picker_sheet.dart';
@@ -777,7 +778,7 @@ class _SingleWalletCard extends StatelessWidget {
                   width: 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: AppColors.fromHex(wallet.colorHex),
+                    color: walletPaletteForHex(wallet.colorHex).accent,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -911,7 +912,7 @@ class _RouteWalletButton extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: wallet == null
                                 ? AppColors.outlineVariant
-                                : AppColors.fromHex(wallet!.colorHex),
+                                : walletPaletteForHex(wallet!.colorHex).accent,
                             shape: BoxShape.circle,
                           ),
                         ),

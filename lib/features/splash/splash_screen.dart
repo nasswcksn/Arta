@@ -218,6 +218,11 @@ class _SplashGateState extends ConsumerState<SplashGate> {
     } catch (_) {
       onboardingComplete = false;
     }
+    try {
+      await ref.read(amountsHiddenProvider.future);
+    } catch (_) {
+      // Fall back to visible amounts when the preference cannot be read.
+    }
 
     // Keep the splash visible long enough to read before the fade begins.
     await Future<void>.delayed(const Duration(milliseconds: 900));

@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/theme.dart';
-import '../../../core/utils/utils.dart';
 import '../../../data/models/wallet.dart';
 import '../display/app_icons.dart';
+import '../display/wallet_visual.dart';
+import 'private_amount.dart';
 import 'sheet_chrome.dart';
 
 /// Lets the user pick one of [wallets]; resolves to the chosen wallet or null.
@@ -94,68 +95,87 @@ class _WalletOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = AppColors.fromHex(wallet.colorHex);
+    final palette = walletPaletteForHex(wallet.colorHex);
+    final foreground = palette.foreground;
+    final muted = palette.mutedForeground;
     return Opacity(
       opacity: disabled ? 0.4 : 1,
-      child: Material(
-        color: AppColors.pureWhite,
-        borderRadius: AppRadii.cardRadius,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: palette.gradient,
+          borderRadius: AppRadii.cardRadius,
+          border: Border.all(
+            color: selected ? foreground : foreground.withValues(alpha: 0.18),
+            width: selected ? 2 : 1,
+          ),
+          boxShadow: AppShadows.ambient,
+        ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: disabled ? null : onTap,
-          child: Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              borderRadius: AppRadii.cardRadius,
-              border: Border.all(
-                color: selected ? AppColors.primary : AppColors.outlineVariant,
-                width: selected ? 1.5 : 1,
-              ),
-              boxShadow: AppShadows.ambient,
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                    color: AppColors.softMint,
-                    borderRadius: AppRadii.iconBoxRadius,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: disabled ? null : onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: foreground.withValues(alpha: 0.16),
+                      borderRadius: AppRadii.iconBoxRadius,
+                    ),
+                    child: Icon(
+                      walletIcon(wallet),
+                      size: 20,
+                      color: foreground,
+                    ),
                   ),
-                  child: Icon(walletIcon(wallet), size: 20, color: accent),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        wallet.name,
-                        style: AppTypography.titleMedium,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(wallet.group.label, style: AppTypography.bodySmall),
-                    ],
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          wallet.name,
+                          style: AppTypography.titleMedium.copyWith(
+                            color: foreground,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          wallet.group.label,
+                          style: AppTypography.bodySmall.copyWith(color: muted),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Text(
-                  formatRupiah(wallet.balance),
-                  style: AppTypography.moneySmall.copyWith(
-                    color: AppColors.mutedText,
-                  ),
-                ),
-                if (selected) ...[
                   const SizedBox(width: AppSpacing.sm),
-                  const Icon(
-                    Icons.check_circle_rounded,
-                    size: 20,
-                    color: AppColors.primary,
+                  PrivateRupiahText(
+                    wallet.balance,
+                    style: AppTypography.moneySmall.copyWith(color: foreground),
                   ),
+                  if (selected) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: foreground.withValues(alpha: 0.18),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.check_circle_rounded,
+                        size: 20,
+                        color: foreground,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

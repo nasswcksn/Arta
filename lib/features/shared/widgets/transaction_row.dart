@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/theme.dart';
@@ -5,8 +6,10 @@ import '../../../core/utils/utils.dart';
 import '../../../data/models/category.dart';
 import '../../../data/models/transaction_item.dart';
 import '../../../data/models/wallet.dart';
+import '../../../providers/providers.dart';
 import '../display/app_icons.dart';
 import '../display/transaction_display.dart';
+import 'private_amount.dart';
 
 /// Where a [TransactionRow] is rendered.
 enum TransactionRowVariant {
@@ -18,7 +21,7 @@ enum TransactionRowVariant {
 }
 
 /// Shared ledger row used by Home and History.
-class TransactionRow extends StatelessWidget {
+class TransactionRow extends ConsumerWidget {
   const TransactionRow({
     super.key,
     required this.transaction,
@@ -35,14 +38,15 @@ class TransactionRow extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = ref.watch(amountsHiddenProvider).value ?? false;
     final category = categories[transaction.categoryId];
     final title = transactionTitle(
       transaction,
       wallets: wallets,
       categories: categories,
     );
-    final amount = transactionAmountText(transaction);
+    final amount = hidden ? maskedRupiah : transactionAmountText(transaction);
     final amountColor = transactionAmountColor(transaction);
     final walletName = walletNameOf(transaction, wallets);
     final time = formatTime(transaction.createdAt);
@@ -92,7 +96,7 @@ class TransactionRow extends StatelessWidget {
                         if (transaction.adminFee > 0)
                           _MetaPill(
                             label:
-                                '+ Admin ${formatRupiah(transaction.adminFee)}',
+                                '+ Admin ${hidden ? maskedRupiah : formatRupiah(transaction.adminFee)}',
                             background: AppColors.expenseTint,
                             foreground: AppColors.expenseText,
                           ),

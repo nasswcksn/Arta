@@ -14,7 +14,7 @@ class ArtaAnimatedAmount extends StatelessWidget {
     required this.value,
     required this.style,
     this.hidden = false,
-    this.hiddenText = 'Rp••••••••',
+    this.hiddenText = 'Rp****',
     this.textAlign,
   });
 

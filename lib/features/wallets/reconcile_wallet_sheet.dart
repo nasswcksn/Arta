@@ -7,6 +7,8 @@ import '../../core/utils/utils.dart';
 import '../../data/models/wallet.dart';
 import '../../providers/providers.dart';
 import '../shared/display/app_icons.dart';
+import '../shared/display/wallet_visual.dart';
+import '../shared/widgets/private_amount.dart';
 import '../shared/widgets/sheet_chrome.dart';
 
 /// Result of the reconcile sheet.
@@ -94,6 +96,7 @@ class _ReconcileWalletSheetState extends ConsumerState<ReconcileWalletSheet> {
   @override
   Widget build(BuildContext context) {
     final wallet = widget.wallet;
+    final palette = walletPaletteForHex(wallet.colorHex);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final actual = _actual;
     final diff = actual == null ? null : actual - wallet.balance;
@@ -113,14 +116,14 @@ class _ReconcileWalletSheetState extends ConsumerState<ReconcileWalletSheet> {
                 Container(
                   width: 40,
                   height: 40,
-                  decoration: const BoxDecoration(
-                    color: AppColors.softMint,
+                  decoration: BoxDecoration(
+                    gradient: palette.gradient,
                     borderRadius: AppRadii.iconBoxRadius,
                   ),
                   child: Icon(
                     walletIcon(wallet),
                     size: 20,
-                    color: AppColors.deepHeading,
+                    color: palette.foreground,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
@@ -150,15 +153,23 @@ class _ReconcileWalletSheetState extends ConsumerState<ReconcileWalletSheet> {
               ],
             ),
             const SizedBox(height: AppSpacing.cardPad),
-            AppCard(
+            Container(
               padding: const EdgeInsets.all(AppSpacing.cardPad),
+              decoration: BoxDecoration(
+                color: palette.tint,
+                borderRadius: AppRadii.cardRadius,
+                border: Border.all(
+                  color: palette.accent.withValues(alpha: 0.22),
+                ),
+                boxShadow: AppShadows.ambient,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Saldo Tercatat',
                     style: AppTypography.labelSmall.copyWith(
-                      color: AppColors.mutedText,
+                      color: palette.accent,
                       letterSpacing: 0.8,
                     ),
                   ),
@@ -166,9 +177,11 @@ class _ReconcileWalletSheetState extends ConsumerState<ReconcileWalletSheet> {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Text(
-                      formatRupiah(wallet.balance),
-                      style: AppTypography.moneyLarge,
+                    child: PrivateRupiahText(
+                      wallet.balance,
+                      style: AppTypography.moneyLarge.copyWith(
+                        color: palette.accent,
+                      ),
                     ),
                   ),
                 ],
@@ -347,18 +360,20 @@ class _DifferencePreview extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  caption,
-                  style:
-                      (diff != null && diff != 0
-                              ? AppTypography.moneyMedium
-                              : AppTypography.bodySmall)
-                          .copyWith(
-                            color: diff != null && diff != 0
-                                ? foreground
-                                : AppColors.mutedText,
-                          ),
-                ),
+                if (diff != null && diff != 0)
+                  PrivateAmountText(
+                    caption,
+                    style: AppTypography.moneyMedium.copyWith(
+                      color: foreground,
+                    ),
+                  )
+                else
+                  Text(
+                    caption,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.mutedText,
+                    ),
+                  ),
               ],
             ),
           ),

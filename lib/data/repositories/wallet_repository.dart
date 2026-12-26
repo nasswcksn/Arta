@@ -89,7 +89,7 @@ class WalletRepository {
             colorHex ??
             switch (group) {
               WalletGroup.cash => '#082E20',
-              WalletGroup.ewallet => '#148F64',
+              WalletGroup.ewallet => '#118EEA',
               WalletGroup.bank => '#0EA5E9',
             },
         iconKey: iconKey ?? 'wallet',

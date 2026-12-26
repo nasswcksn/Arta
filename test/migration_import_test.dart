@@ -580,7 +580,7 @@ Berikut hasil konversinya:
       final db = await migratedDb.database;
 
       final versionRow = await db.rawQuery('PRAGMA user_version');
-      expect(versionRow.first.values.first, 3);
+      expect(versionRow.first.values.first, 4);
       final fkRow = await db.rawQuery('PRAGMA foreign_keys');
       expect(fkRow.first.values.first, 1);
       final tables = await db.rawQuery(

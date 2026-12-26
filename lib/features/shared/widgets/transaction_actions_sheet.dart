@@ -11,6 +11,7 @@ import '../display/app_icons.dart';
 import '../display/transaction_display.dart';
 import '../../transactions/transaction_form_sheet.dart';
 import 'feedback.dart';
+import 'private_amount.dart';
 import 'sheet_chrome.dart';
 
 /// Result of the transaction action sheet.
@@ -128,7 +129,8 @@ class _TransactionActionsSheetState
       wallets: widget.wallets,
       categories: widget.categories,
     );
-    final amountText = transactionAmountText(_tx);
+    final hidden = ref.watch(amountsHiddenProvider).value ?? false;
+    final amountText = hidden ? maskedRupiah : transactionAmountText(_tx);
     final amountColor = transactionAmountColor(_tx);
     final editable = isEditableTransaction(_tx);
     final lockedReason = switch (_tx.type) {

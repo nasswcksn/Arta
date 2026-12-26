@@ -1,9 +1,9 @@
-/// SQLite schema for Arta (version 3).
+/// SQLite schema for Arta (version 4).
 ///
 /// All currency columns (`balance`, `amount`, `admin_fee`) are strictly
 /// `INTEGER` in Rupiah — never `REAL`.
 abstract final class DatabaseSchema {
-  static const int version = 3;
+  static const int version = 4;
 
   static const String walletsTable = 'wallets';
   static const String categoriesTable = 'categories';
@@ -19,7 +19,7 @@ abstract final class DatabaseSchema {
       name TEXT NOT NULL,
       group_name TEXT NOT NULL CHECK (group_name IN ('cash', 'ewallet', 'bank')),
       balance INTEGER NOT NULL DEFAULT 0,
-      color_hex TEXT NOT NULL DEFAULT '#148F64',
+      color_hex TEXT NOT NULL DEFAULT '#118EEA',
       icon_key TEXT NOT NULL DEFAULT 'wallet',
       sort_order INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
@@ -109,6 +109,10 @@ abstract final class DatabaseSchema {
   /// SQLite cannot alter a CHECK constraint in place, so `wallets` is rebuilt
   /// and copied; foreign keys are disabled during upgrade and re-enabled in
   /// `onOpen`.
+  ///
+  /// Version 4 refreshes the seeded brand wallet colors (GoPay, DANA, OVO;
+  /// ShopeePay already matched its brand) without touching `updated_at` or
+  /// user-customized colors.
   static const Map<int, List<String>> migrations = <int, List<String>>{
     2: [
       '''
@@ -156,6 +160,20 @@ abstract final class DatabaseSchema {
         created_category_ids TEXT NOT NULL,
         created_at TEXT NOT NULL
       )
+      ''',
+    ],
+    4: [
+      '''
+      UPDATE wallets SET color_hex = '#00AED6'
+      WHERE name = 'GoPay' AND group_name = 'ewallet' AND color_hex = '#148F64'
+      ''',
+      '''
+      UPDATE wallets SET color_hex = '#118EEA'
+      WHERE name = 'DANA' AND group_name = 'ewallet' AND color_hex = '#0B6E4A'
+      ''',
+      '''
+      UPDATE wallets SET color_hex = '#4C3494'
+      WHERE name = 'OVO' AND group_name = 'ewallet' AND color_hex = '#063F2A'
       ''',
     ],
   };

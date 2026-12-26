@@ -1,7 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/utils.dart';
+import '../../../providers/providers.dart';
+import 'private_amount.dart';
 
 /// Shared layout metrics for the overlapping curved-sheet screens.
 abstract final class ArtaLayout {
@@ -184,7 +187,7 @@ class _PeriodChevron extends StatelessWidget {
 }
 
 /// Two-column translucent summary bar inside the gradient header.
-class GradientSummaryBar extends StatelessWidget {
+class GradientSummaryBar extends ConsumerWidget {
   const GradientSummaryBar({
     super.key,
     required this.income,
@@ -199,7 +202,8 @@ class GradientSummaryBar extends StatelessWidget {
   final String expenseLabel;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = ref.watch(amountsHiddenProvider).value ?? false;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -212,7 +216,7 @@ class GradientSummaryBar extends StatelessWidget {
           Expanded(
             child: _SummaryMetric(
               label: incomeLabel,
-              value: formatRupiahSignedIncome(income),
+              value: hidden ? maskedRupiah : formatRupiahSignedIncome(income),
             ),
           ),
           Container(
@@ -227,7 +231,7 @@ class GradientSummaryBar extends StatelessWidget {
           Expanded(
             child: _SummaryMetric(
               label: expenseLabel,
-              value: formatRupiahSignedExpense(expense),
+              value: hidden ? maskedRupiah : formatRupiahSignedExpense(expense),
             ),
           ),
         ],

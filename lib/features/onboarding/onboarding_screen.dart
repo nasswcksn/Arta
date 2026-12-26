@@ -8,6 +8,7 @@ import '../../data/models/wallet.dart';
 import '../../providers/providers.dart';
 import '../migration/migration_screen.dart';
 import '../shared/display/app_icons.dart';
+import '../shared/display/wallet_visual.dart';
 import '../shared/widgets/sheet_chrome.dart';
 
 /// First-run setup: lets the user enter starting balances for the seeded
@@ -244,7 +245,7 @@ class _WalletBalanceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = AppColors.fromHex(wallet.colorHex);
+    final palette = walletPaletteForHex(wallet.colorHex);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
@@ -253,10 +254,10 @@ class _WalletBalanceRow extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: AppColors.softMint,
+              color: palette.tint,
               borderRadius: BorderRadius.circular(AppRadii.iconBox),
             ),
-            child: Icon(walletIcon(wallet), size: 20, color: accent),
+            child: Icon(walletIcon(wallet), size: 20, color: palette.accent),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(

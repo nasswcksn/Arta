@@ -11,6 +11,7 @@ import '../../data/models/transaction_item.dart';
 import '../../providers/providers.dart';
 import '../shared/display/app_icons.dart';
 import '../shared/widgets/arta_layout.dart';
+import '../shared/widgets/private_amount.dart';
 import '../shared/widgets/sheet_chrome.dart';
 
 /// Reporting period shown on the Analytics screen.
@@ -427,8 +428,8 @@ class _DonutCard extends StatelessWidget {
                         constraints: const BoxConstraints(maxWidth: 108),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text(
-                            formatRupiah(total),
+                          child: PrivateRupiahText(
+                            total,
                             style: AppTypography.tabular(
                               AppTypography.headlineSmall,
                             ),
@@ -506,7 +507,10 @@ class _LegendRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        Text(amount, style: AppTypography.tabular(AppTypography.titleMedium)),
+        PrivateAmountText(
+          amount,
+          style: AppTypography.tabular(AppTypography.titleMedium),
+        ),
       ],
     );
   }
@@ -582,8 +586,11 @@ class _CashFlowTrendCard extends StatelessWidget {
                       : AppColors.expenseTint,
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: Text(
+                child: PrivateAmountText(
                   surplusLabel,
+                  hiddenText: surplusPositive
+                      ? 'Surplus $maskedRupiah'
+                      : 'Defisit $maskedRupiah',
                   style: AppTypography.labelSmall.copyWith(
                     color: surplusPositive
                         ? AppColors.incomeText
@@ -749,7 +756,7 @@ class _TrendColumn extends StatelessWidget {
       children: [
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(
+          child: PrivateAmountText(
             formatCompactRupiah(height),
             style: AppTypography.labelSmall.copyWith(
               color: AppColors.mutedText,
@@ -923,8 +930,8 @@ class _HabitRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    formatRupiah(habit.total),
+                  PrivateRupiahText(
+                    habit.total,
                     style: AppTypography.moneySmall,
                   ),
                 ],
@@ -942,9 +949,11 @@ class _HabitRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              Text(
+              PrivateAmountText(
                 '${habit.count}x transaksi • rata-rata '
                 '${formatRupiah(habit.average)}',
+                hiddenText:
+                    '${habit.count}x transaksi • rata-rata $maskedRupiah',
                 style: AppTypography.tabular(AppTypography.bodySmall),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

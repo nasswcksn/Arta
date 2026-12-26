@@ -8,7 +8,9 @@ import '../../data/models/quick_preset.dart';
 import '../../data/models/wallet.dart';
 import '../../providers/providers.dart';
 import '../shared/display/app_icons.dart';
+import '../shared/display/wallet_visual.dart';
 import '../shared/widgets/feedback.dart';
+import '../shared/widgets/private_amount.dart';
 import '../shared/widgets/sheet_chrome.dart';
 import '../shared/widgets/wallet_picker_sheet.dart';
 
@@ -756,7 +758,7 @@ class _PresetCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final walletColor = wallet == null
         ? AppColors.outline
-        : AppColors.fromHex(wallet!.colorHex);
+        : walletPaletteForHex(wallet!.colorHex).accent;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
@@ -826,7 +828,7 @@ class _PresetCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text(
+                    PrivateAmountText(
                       '• ${formatRupiah(preset.amount)}',
                       style: AppTypography.bodySmall.copyWith(
                         fontFeatures: AppTypography.tabularFigures,

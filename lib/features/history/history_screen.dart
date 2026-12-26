@@ -10,6 +10,7 @@ import '../../providers/providers.dart';
 import '../shared/display/transaction_display.dart';
 import '../shared/widgets/arta_layout.dart';
 import '../shared/widgets/filter_pill.dart';
+import '../shared/widgets/private_amount.dart';
 import '../shared/widgets/sheet_chrome.dart';
 import '../shared/widgets/transaction_actions_sheet.dart';
 import '../shared/widgets/transaction_row.dart';
@@ -445,8 +446,9 @@ class _DayGroup extends StatelessWidget {
                 ),
               ),
             ),
-            Text(
-              formatRupiah(net, withSign: true),
+            PrivateRupiahText(
+              net,
+              withSign: true,
               style: AppTypography.tabular(
                 AppTypography.labelLarge.copyWith(color: netColor),
               ),

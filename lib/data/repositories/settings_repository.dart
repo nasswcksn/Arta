@@ -10,6 +10,7 @@ class SettingsRepository {
   final AppDatabase _db;
 
   static const String onboardingCompleteKey = 'onboarding_complete';
+  static const String amountsHiddenKey = 'amounts_hidden';
 
   Future<String?> read(String key) async {
     final db = await _db.database;
@@ -37,5 +38,13 @@ class SettingsRepository {
 
   Future<void> markOnboardingComplete() {
     return write(onboardingCompleteKey, '1');
+  }
+
+  Future<bool> isAmountsHidden() async {
+    return await read(amountsHiddenKey) == '1';
+  }
+
+  Future<void> setAmountsHidden(bool hidden) {
+    return write(amountsHiddenKey, hidden ? '1' : '0');
   }
 }

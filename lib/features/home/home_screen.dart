@@ -15,6 +15,7 @@ import '../shared/display/transaction_display.dart';
 import '../shared/widgets/arta_layout.dart';
 import '../shared/widgets/feedback.dart';
 import '../shared/widgets/filter_pill.dart';
+import '../shared/widgets/private_amount.dart';
 import '../shared/widgets/sheet_chrome.dart';
 import '../shared/widgets/transaction_actions_sheet.dart';
 import '../shared/widgets/transaction_row.dart';
@@ -33,11 +34,20 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   static const int _latestLimit = 12;
 
-  bool _balanceHidden = false;
   HomeTxFilter _filter = HomeTxFilter.all;
 
   Future<void> _openManageQuickLog() {
     return showManageQuickLogSheet(context);
+  }
+
+  Future<void> _toggleAmountsHidden() async {
+    final hidden = ref.read(amountsHiddenProvider).value ?? false;
+    try {
+      await ref.read(amountsHiddenProvider.notifier).setHidden(!hidden);
+    } catch (error) {
+      if (!mounted) return;
+      showArtaMessage(context, friendlyErrorMessage(error));
+    }
   }
 
   Future<void> _logPreset(QuickPreset preset) async {
@@ -47,6 +57,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           .read(transactionsProvider.notifier)
           .logQuickPreset(preset);
       if (!mounted) return;
+      final hidden = ref.read(amountsHiddenProvider).value ?? false;
+      final amountLabel = hidden ? maskedRupiah : formatRupiah(preset.amount);
       showArtaSnackBar(
         context,
         duration: const Duration(seconds: 4),
@@ -54,7 +66,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           children: [
             Expanded(
               child: Text(
-                '${preset.name} dicatat • ${formatRupiah(preset.amount)}',
+                '${preset.name} dicatat • $amountLabel',
                 style: AppTypography.bodyMedium.copyWith(
                   color: AppColors.pureWhite,
                 ),
@@ -104,6 +116,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final presetsAsync = ref.watch(quickPresetsProvider);
     final totalAsync = ref.watch(totalBalanceProvider);
     final pendingAsync = ref.watch(pendingReimbursementsProvider);
+    final amountsHidden = ref.watch(amountsHiddenProvider).value ?? false;
 
     final wallets = walletsAsync.value ?? const <Wallet>[];
     final categories = categoriesAsync.value ?? const <Category>[];
@@ -148,9 +161,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       _EyeToggleButton(
-                        hidden: _balanceHidden,
-                        onTap: () =>
-                            setState(() => _balanceHidden = !_balanceHidden),
+                        hidden: amountsHidden,
+                        onTap: _toggleAmountsHidden,
                       ),
                     ],
                   ),
@@ -160,14 +172,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     alignment: Alignment.centerLeft,
                     child: total == null
                         ? Text(
-                            _balanceHidden ? 'Rp••••••••' : 'Rp…',
+                            amountsHidden ? maskedRupiah : 'Rp…',
                             style: AppTypography.moneyDisplay.copyWith(
                               color: AppColors.pureWhite,
                             ),
                           )
                         : ArtaAnimatedAmount(
                             value: total,
-                            hidden: _balanceHidden,
+                            hidden: amountsHidden,
+                            hiddenText: maskedRupiah,
                             style: AppTypography.moneyDisplay.copyWith(
                               color: AppColors.pureWhite,
                             ),
@@ -683,8 +696,9 @@ class _PendingReimburseBanner extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: Text(
-                  '$count Reimburse Pending • ${formatRupiah(total)}',
+                child: PrivateRupiahText(
+                  total,
+                  prefix: '$count Reimburse Pending • ',
                   style: AppTypography.titleMedium.copyWith(
                     color: AppColors.reimburseText,
                     fontFeatures: AppTypography.tabularFigures,

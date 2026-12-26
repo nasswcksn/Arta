@@ -14,10 +14,13 @@ import '../../providers/providers.dart';
 import '../migration/migration_screen.dart';
 import '../shared/display/app_icons.dart';
 import '../shared/display/transaction_display.dart';
+import '../shared/display/wallet_visual.dart';
 import '../shared/widgets/arta_layout.dart';
 import '../shared/widgets/feedback.dart';
+import '../shared/widgets/private_amount.dart';
 import '../shared/widgets/sheet_chrome.dart';
 import '../shared/widgets/wallet_picker_sheet.dart';
+import 'add_wallet_sheet.dart';
 import 'reconcile_wallet_sheet.dart';
 
 /// Which reimbursement entries are listed in the Reimburse panel.
@@ -62,6 +65,12 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
         'Saldo ${wallet.name} sudah sesuai. Tidak ada penyesuaian dicatat.',
       );
     }
+  }
+
+  Future<void> _openAddWallet() async {
+    final wallet = await showAddWalletSheet(context);
+    if (!mounted || wallet == null) return;
+    showArtaMessage(context, 'Dompet ${wallet.name} berhasil ditambahkan.');
   }
 
   Future<void> _openWalletMenu(
@@ -296,6 +305,14 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
                             ),
                             const SizedBox(width: AppSpacing.md),
                             _RoundMenuButton(
+                              key: const ValueKey('add-wallet-button'),
+                              icon: Icons.add_rounded,
+                              iconColor: AppColors.primary,
+                              tooltip: 'Tambah dompet',
+                              onTap: _openAddWallet,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            _RoundMenuButton(
                               onTap: () => _openWalletMenu(
                                 wallets,
                                 transactions,
@@ -469,8 +486,9 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            Text(
-              'Total ${formatRupiah(totalBalance)}',
+            PrivateRupiahText(
+              totalBalance,
+              prefix: 'Total ',
               style: AppTypography.tabular(AppTypography.bodySmall),
             ),
           ],
@@ -533,9 +551,9 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
-                    child: Text(
-                      '${pending.length} Reimburse Pending • '
-                      '${formatRupiah(pendingTotal)}',
+                    child: PrivateRupiahText(
+                      pendingTotal,
+                      prefix: '${pending.length} Reimburse Pending • ',
                       style: AppTypography.tabular(
                         AppTypography.titleMedium.copyWith(
                           color: AppColors.reimburseText,
@@ -749,14 +767,23 @@ class _WalletMenuTile extends StatelessWidget {
 }
 
 class _RoundMenuButton extends StatelessWidget {
-  const _RoundMenuButton({required this.onTap});
+  const _RoundMenuButton({
+    super.key,
+    required this.onTap,
+    this.icon = Icons.more_vert_rounded,
+    this.iconColor = AppColors.mutedText,
+    this.tooltip = 'Menu dompet',
+  });
 
   final VoidCallback onTap;
+  final IconData icon;
+  final Color iconColor;
+  final String tooltip;
 
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'Menu dompet',
+      message: tooltip,
       child: DecoratedBox(
         decoration: const BoxDecoration(
           shape: BoxShape.circle,
@@ -774,14 +801,10 @@ class _RoundMenuButton extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
-            child: const SizedBox(
+            child: SizedBox(
               width: 36,
               height: 36,
-              child: Icon(
-                Icons.more_vert_rounded,
-                size: 20,
-                color: AppColors.mutedText,
-              ),
+              child: Icon(icon, size: 20, color: iconColor),
             ),
           ),
         ),
@@ -943,29 +966,25 @@ class _WalletCarouselCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = active ? AppColors.pureWhite : AppColors.deepHeading;
-    final muted = active ? AppColors.softMint : AppColors.mutedText;
+    final palette = walletPaletteForHex(wallet.colorHex);
+    final foreground = palette.foreground;
+    final muted = palette.mutedForeground;
 
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: AppRadii.lgRadius,
-        boxShadow: active
-            ? const [
-                BoxShadow(
-                  color: Color(0x4D063F2A),
-                  blurRadius: 28,
-                  offset: Offset(0, 12),
-                ),
-              ]
-            : AppShadows.ambient,
+        boxShadow: [
+          BoxShadow(
+            color: palette.base.withValues(alpha: active ? 0.36 : 0.18),
+            blurRadius: active ? 28 : 18,
+            offset: Offset(0, active ? 12 : 8),
+          ),
+        ],
       ),
       child: ClipRRect(
         borderRadius: AppRadii.lgRadius,
         child: Container(
-          decoration: BoxDecoration(
-            gradient: active ? AppColors.primaryGradient : null,
-            color: active ? null : AppColors.pureWhite,
-          ),
+          decoration: BoxDecoration(gradient: palette.gradient),
           child: Stack(
             children: [
               if (active)
@@ -974,13 +993,13 @@ class _WalletCarouselCard extends StatelessWidget {
                   bottom: -22,
                   child: IgnorePointer(
                     child: Opacity(
-                      opacity: 0.06,
+                      opacity: 0.08,
                       child: SvgPicture.asset(
                         'assets/logo/arta_mark.svg',
                         width: 156,
                         height: 156,
-                        colorFilter: const ColorFilter.mode(
-                          AppColors.pureWhite,
+                        colorFilter: ColorFilter.mode(
+                          foreground,
                           BlendMode.srcIn,
                         ),
                       ),
@@ -999,17 +1018,18 @@ class _WalletCarouselCard extends StatelessWidget {
                           width: 28,
                           height: 28,
                           decoration: BoxDecoration(
-                            color: active
-                                ? AppColors.primaryAccent
-                                : AppColors.softMint,
+                            color: foreground.withValues(alpha: 0.18),
                             shape: BoxShape.circle,
+                            border: Border.all(
+                              color: foreground.withValues(
+                                alpha: active ? 0.45 : 0.16,
+                              ),
+                            ),
                           ),
                           child: Icon(
                             active ? Icons.check_rounded : walletIcon(wallet),
                             size: 16,
-                            color: active
-                                ? AppColors.pureWhite
-                                : AppColors.deepHeading,
+                            color: foreground,
                           ),
                         ),
                         const Spacer(),
@@ -1019,15 +1039,13 @@ class _WalletCarouselCard extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: active
-                                ? Colors.white.withValues(alpha: 0.15)
-                                : AppColors.softMint,
+                            color: foreground.withValues(alpha: 0.16),
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
                             _groupLabel,
                             style: AppTypography.labelSmall.copyWith(
-                              color: muted,
+                              color: foreground,
                               letterSpacing: 0.6,
                             ),
                           ),
@@ -1047,7 +1065,7 @@ class _WalletCarouselCard extends StatelessWidget {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: ArtaAnimatedAmount(
+                          child: PrivateAnimatedAmount(
                             value: wallet.balance,
                             style: AppTypography.moneyDisplay.copyWith(
                               color: foreground,
@@ -1061,9 +1079,7 @@ class _WalletCarouselCard extends StatelessWidget {
                       children: [
                         Divider(
                           height: 1,
-                          color: active
-                              ? Colors.white.withValues(alpha: 0.15)
-                              : AppColors.outlineVariant,
+                          color: foreground.withValues(alpha: 0.2),
                         ),
                         const SizedBox(height: AppSpacing.sm + 2),
                         Row(
@@ -1080,7 +1096,7 @@ class _WalletCarouselCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 6),
                             _ReconcilePillButton(
-                              active: active,
+                              palette: palette,
                               onTap: onReconcile,
                             ),
                           ],
@@ -1099,21 +1115,18 @@ class _WalletCarouselCard extends StatelessWidget {
 }
 
 class _ReconcilePillButton extends StatelessWidget {
-  const _ReconcilePillButton({required this.active, required this.onTap});
+  const _ReconcilePillButton({required this.palette, required this.onTap});
 
-  final bool active;
+  final WalletPalette palette;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final foreground = palette.foreground;
     return Material(
-      color: active
-          ? AppColors.primaryGradientStart.withValues(alpha: 0.6)
-          : AppColors.softMint,
+      color: foreground.withValues(alpha: 0.14),
       shape: StadiumBorder(
-        side: active
-            ? BorderSide(color: Colors.white.withValues(alpha: 0.25))
-            : BorderSide.none,
+        side: BorderSide(color: foreground.withValues(alpha: 0.24)),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1122,9 +1135,7 @@ class _ReconcilePillButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Text(
             'Sesuaikan Saldo',
-            style: AppTypography.labelSmall.copyWith(
-              color: active ? AppColors.pureWhite : AppColors.deepHeading,
-            ),
+            style: AppTypography.labelSmall.copyWith(color: foreground),
           ),
         ),
       ),
@@ -1140,6 +1151,8 @@ class _WalletListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = walletPaletteForHex(wallet.colorHex);
+    final foreground = palette.foreground;
     return ArtaPressable(
       pressedScale: 0.96,
       haptic: ArtaHaptic.selectionClick,
@@ -1160,15 +1173,11 @@ class _WalletListCard extends StatelessWidget {
                 Container(
                   width: 40,
                   height: 40,
-                  decoration: const BoxDecoration(
-                    color: AppColors.softMint,
+                  decoration: BoxDecoration(
+                    gradient: palette.gradient,
                     borderRadius: AppRadii.iconBoxRadius,
                   ),
-                  child: Icon(
-                    walletIcon(wallet),
-                    size: 20,
-                    color: AppColors.deepHeading,
-                  ),
+                  child: Icon(walletIcon(wallet), size: 20, color: foreground),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
@@ -1183,8 +1192,8 @@ class _WalletListCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        formatRupiah(wallet.balance),
+                      PrivateRupiahText(
+                        wallet.balance,
                         style: AppTypography.tabular(AppTypography.bodySmall),
                       ),
                     ],
@@ -1197,7 +1206,7 @@ class _WalletListCard extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.softMint,
+                    color: palette.tint,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Row(
@@ -1206,14 +1215,14 @@ class _WalletListCard extends StatelessWidget {
                       Text(
                         'Sesuaikan',
                         style: AppTypography.labelSmall.copyWith(
-                          color: AppColors.deepHeading,
+                          color: palette.accent,
                         ),
                       ),
                       const SizedBox(width: 2),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
                         size: 16,
-                        color: AppColors.deepHeading,
+                        color: palette.accent,
                       ),
                     ],
                   ),
@@ -1369,8 +1378,8 @@ class _ReimburseCard extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 4),
-                Text(
-                  formatRupiah(transaction.amount),
+                PrivateRupiahText(
+                  transaction.amount,
                   style: AppTypography.tabular(
                     AppTypography.titleMedium.copyWith(
                       color: AppColors.reimburseText,
